@@ -1240,6 +1240,8 @@
   const AdminTsekh=(function(){
     const MATERIALS=["201","301","401","Микс","БД","Рез"];
     const LABELS={"201":"201","301":"301","401":"401","БД":"Б/Д","Микс":"Микс","Рез":"Рез"};
+    // В отчёте Б/Д и Рез отображаются внутри ячейки основного материала.
+    const REPORT_MATERIALS=["201","301","401","Микс"];
     const SYRE_KEY_FOR={"201":"201","301":"301","401":"401","Микс":"МИКС"};
     const MIN=7,MAX=40;
     let syreValues={"201":0,"301":0,"205":0,"401":0,"МИКС":0},syreLastEdited=null;
@@ -1270,15 +1272,29 @@
       document.getElementById("admTsekhUpdated").textContent=formatLastEdited(lastData.lastEdited);
       let html='<table class="tsk-table"><thead><tr class="tsk-syre-row"><th></th>';
       let unmapped=0;
-      MATERIALS.forEach(m=>{
+      REPORT_MATERIALS.forEach(m=>{
         const key=SYRE_KEY_FOR[m];
         if(m==="301")html+=`<th>${esc(syreValues["301"]??0)} / <span style="color:#4DA3CD">${esc(syreValues["205"]??0)}</span></th>`;
         else if(key)html+=`<th>${esc(syreValues[key]??0)}</th>`;
         else unmapped++;
       });
       html+=`<th class="tsk-syre-updated" colspan="${unmapped+1}"><div class="tsk-syre-updated-pill"><span class="stat-label">Сырьё</span><span class="stat-value">${esc(formatLastEdited(syreLastEdited))}</span></div></th></tr>`;
-      html+='<tr><th>Марка</th>';MATERIALS.forEach(m=>html+=`<th>${LABELS[m]}</th>`);html+='<th>Объём</th></tr></thead><tbody>';
-      (lastData.rows||[]).forEach(row=>{html+=`<tr><td class="marka-col">${esc(row.marka)}</td>`;MATERIALS.forEach(m=>{const v=row.materials?.[m]||0;html+=`<td class="${v===0?"zero":""}">${v===0?"":esc(v)}</td>`;});html+=`<td class="volume-col">${row.volume===0?"":esc(Math.round(row.volume*10)/10)}</td></tr>`;});
+      html+='<tr><th>Марка</th>';REPORT_MATERIALS.forEach(m=>html+=`<th>${m}</th>`);html+='<th>Объём</th></tr></thead><tbody>';
+      (lastData.rows||[]).forEach(row=>{
+        html+=`<tr><td class="marka-col">${esc(row.marka)}</td>`;
+        REPORT_MATERIALS.forEach(m=>{
+          const item=row.materials?.[m]??0;
+          const plain=typeof item==="object"?(Number(item.plain)||0):(Number(item)||0);
+          const bd=typeof item==="object"?(Number(item.bd)||0):0;
+          const rez=typeof item==="object"?(Number(item.rez)||0):0;
+          const parts=[];
+          if(plain)parts.push(`<span>${esc(plain)}</span>`);
+          if(bd)parts.push(`<span style="color:#4DA3CD">${esc(bd)}</span>`);
+          if(rez)parts.push(`<span style="color:var(--red)">${esc(rez)}</span>`);
+          html+=`<td class="${parts.length?"":"zero"}">${parts.join(" / ")}</td>`;
+        });
+        html+=`<td class="volume-col">${row.volume===0?"":esc(Math.round(row.volume*10)/10)}</td></tr>`;
+      });
       html+='</tbody></table>';document.getElementById("admTsekhReportWrap").innerHTML=html;
     }
     async function clearAllTable(){if(!confirm("Точно очистить всю таблицу за сегодня? Это действие нельзя отменить."))return;try{await apiPost("tsekh",{action:"clearAll"});lastData=null;await loadData();showToast("Таблица очищена");}catch(err){showToast("Ошибка сети");}}
