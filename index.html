@@ -57,8 +57,8 @@
     justify-content: space-between;
     flex-shrink: 0;
   }
-  .brand { display:flex; align-items:center; justify-content:center; height:20px; min-height:20px; line-height:20px; font-weight:900; font-size:13px; letter-spacing:-1.6px; transform:translateY(0); }
-  .brand span { color:var(--red); font-weight:900; margin-left:-1px; letter-spacing:-1.6px; }
+  .brand { font-weight: 800; font-size: 13px; letter-spacing: -0.5px; }
+  .brand span { color: var(--red); }
   .header-title { font-size: 13px; font-weight: 800; text-align: center; flex: 1; }
   .back-btn {
     border: none; background: none; color: var(--black);
@@ -256,11 +256,6 @@
     font-size:12px; font-weight:700; color:var(--black); text-align:center;
   }
   .material-btn.selected { background:var(--white); border-color:var(--red); color:var(--red); }
-  .material-btn.modifier-btn { font-size:11px; }
-  .tsk-cell-values { display:flex; align-items:center; justify-content:center; gap:2px; white-space:nowrap; font-weight:800; line-height:1; }
-  .tsk-cell-values .tsk-sep { color:var(--gray-text); font-weight:800; }
-  .tsk-cell-values .tsk-bd { color:#35A7E8; font-weight:800; }
-  .tsk-cell-values .tsk-rez { color:var(--red); font-weight:800; }
   #tsekhKeypad,#admTsekhKeypad { gap:6px; }
   .add-btn {
     width:100%; padding:26px; border:none; border-radius:14px; background:var(--black); color:var(--white);
@@ -295,10 +290,6 @@
     text-align:center; border-right:1px solid rgba(255,255,255,.25);
   }
   .tsk-table thead th:last-child { border-right:none; }
-  /* В отчёте столбец «Объём» шире остальных, чтобы капсула со временем сырья не сжималась. */
-  .tsk-table th:first-child, .tsk-table td:first-child { width:10%; }
-  .tsk-table th:not(:first-child):not(:last-child), .tsk-table td:not(:first-child):not(:last-child) { width:15%; }
-  .tsk-table th:last-child, .tsk-table td:last-child { width:30%; }
   .tsk-table thead tr.tsk-syre-row th {
     background:var(--white); color:var(--black); padding:1px; font-size:16px; font-weight:800;
     line-height:1.1; border-right:1px solid var(--gray-border); border-bottom:1px solid var(--gray-border);
@@ -430,7 +421,7 @@
       <div class="swipe-track" id="syreTrack">
         <div class="swipe-screen">
           <div class="syre-wrap">
-            <table class="skl-table syre-summary-table"><thead><tr><th>201</th><th>301</th><th>401</th><th>МИКС</th></tr></thead><tbody><tr><td id="syreSum-201">0</td><td id="syreSum-301">0</td><td id="syreSum-401">0</td><td id="syreSum-МИКС">0</td></tr></tbody></table>
+            <table class="skl-table syre-summary-table"><thead><tr><th>201</th><th>301 / 205</th><th>401</th><th>МИКС</th></tr></thead><tbody><tr><td id="syreSum-201">0</td><td id="syreSum-301">0</td><td id="syreSum-401">0</td><td id="syreSum-МИКС">0</td></tr></tbody></table>
             <div class="syre-fields" id="syreFields"></div>
             <div class="keypad" id="syreKeypad"></div>
             <div class="skl-btn-row"><button class="skl-action-btn" id="syreClearAllBtn">ОЧИСТИТЬ ВСЕ</button><button class="skl-action-btn" id="syreDeleteBtn" disabled>УДАЛИТЬ</button></div>
@@ -490,7 +481,7 @@
         </div>
         <div class="swipe-screen">
           <div class="syre-wrap">
-            <table class="skl-table syre-summary-table"><thead><tr><th>201</th><th>301</th><th>401</th><th>МИКС</th></tr></thead><tbody><tr><td id="admSyreSum-201">0</td><td id="admSyreSum-301">0</td><td id="admSyreSum-401">0</td><td id="admSyreSum-МИКС">0</td></tr></tbody></table>
+            <table class="skl-table syre-summary-table"><thead><tr><th>201</th><th>301 / 205</th><th>401</th><th>МИКС</th></tr></thead><tbody><tr><td id="admSyreSum-201">0</td><td id="admSyreSum-301">0</td><td id="admSyreSum-401">0</td><td id="admSyreSum-МИКС">0</td></tr></tbody></table>
             <div class="syre-fields" id="admSyreFields"></div>
             <div class="keypad" id="admSyreKeypad"></div>
             <div class="skl-btn-row"><button class="skl-action-btn" id="admSyreClearAllBtn">ОЧИСТИТЬ ВСЕ</button><button class="skl-action-btn" id="admSyreDeleteBtn" disabled>УДАЛИТЬ</button></div>
@@ -1050,11 +1041,10 @@
 
   // ==================== TSEKH ====================
   const Tsekh=(function(){
-    const BASE_MATERIALS=["201","301","401","Микс"];
-    const MODIFIERS=["none","bd","rez"];
-    const LABELS={"201":"201","301":"301","401":"401","Микс":"Микс","БД":"Б/Д","Рез":"Рез"};
+    const MATERIALS=["201","301","401","Микс","БД","Рез"];
+    const LABELS={"201":"201","301":"301","401":"401","БД":"Б/Д","Микс":"Микс","Рез":"Рез"};
     const MIN=7,MAX=40;
-    let markaStr="",qtyStr="",selectedBase=null,selectedModifier="none",activeField="marka",horizIndex=0,lastData=null,pollTimer=null,initialized=false;
+    let markaStr="",qtyStr="",selectedMaterial=null,activeField="marka",horizIndex=0,lastData=null,pollTimer=null,initialized=false;
 
     const markaDisplay=()=>document.getElementById("tsekhMarkaDisplay");
     const qtyDisplay=()=>document.getElementById("tsekhQtyDisplay");
@@ -1066,28 +1056,7 @@
     }
     function buildMaterialGrid(){
       const g=document.getElementById("tsekhMaterialGrid");g.innerHTML="";
-      BASE_MATERIALS.forEach(mat=>{
-        const b=document.createElement("button");b.className="material-btn";b.textContent=LABELS[mat];
-        b.onclick=()=>{
-          selectedBase=mat;
-          selectedModifier="none";
-          g.querySelectorAll(".material-btn").forEach(x=>x.classList.remove("selected"));
-          b.classList.add("selected");
-          setActiveField("qty");updateAddBtnState();
-        };
-        g.appendChild(b);
-      });
-      [["bd","Б/Д"],["rez","Рез"]].forEach(([mod,label])=>{
-        const b=document.createElement("button");b.className="material-btn modifier-btn";b.textContent=label;
-        b.onclick=()=>{
-          if(selectedBase===null){showToast("Сначала выберите сырьё: 201, 301, 401 или Микс");return;}
-          selectedModifier=selectedModifier===mod?"none":mod;
-          g.querySelectorAll(".modifier-btn").forEach(x=>x.classList.remove("selected"));
-          if(selectedModifier===mod)b.classList.add("selected");
-          setActiveField("qty");updateAddBtnState();
-        };
-        g.appendChild(b);
-      });
+      MATERIALS.forEach(mat=>{const b=document.createElement("button");b.className="material-btn";b.textContent=LABELS[mat];b.onclick=()=>{selectedMaterial=mat;g.querySelectorAll(".material-btn").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");setActiveField("qty");updateAddBtnState();};g.appendChild(b);});
     }
     function buildKeypad(){
       const k=document.getElementById("tsekhKeypad");k.innerHTML="";
@@ -1100,46 +1069,28 @@
     }
     const markaValid=()=>markaStr!==""&&Number(markaStr)>=MIN&&Number(markaStr)<=MAX;
     function updateAddBtnState(){
-      const ready=markaValid()&&selectedBase!==null&&qtyStr!==""&&Number(qtyStr)>0;
+      const ready=markaValid()&&selectedMaterial!==null&&qtyStr!==""&&Number(qtyStr)>0;
       document.getElementById("tsekhAddBtn").disabled=!ready;document.getElementById("tsekhRemoveBlockBtn").disabled=!ready;
     }
-    function resetForm(){
-      markaStr="";qtyStr="";selectedBase=null;selectedModifier="none";
-      document.querySelectorAll("#tsekhMaterialGrid .material-btn").forEach(b=>b.classList.remove("selected"));
-      renderFields();setActiveField("marka");updateAddBtnState();
-    }
-    function entryLabel(){
-      return `${LABELS[selectedBase]}${selectedModifier==="bd"?" Б/Д":selectedModifier==="rez"?" Рез":""}`;
-    }
+    function resetForm(){markaStr="";qtyStr="";selectedMaterial=null;document.querySelectorAll("#tsekhMaterialGrid .material-btn").forEach(b=>b.classList.remove("selected"));renderFields();setActiveField("marka");updateAddBtnState();}
     async function submitEntry(sign){
       if(!markaValid()){showToast("Марка должна быть от 7 до 40");return;}
-      if(selectedBase===null){showToast("Выберите сырьё");return;}
-      const payload={action:"add",marka:Number(markaStr),material:selectedBase,modifier:selectedModifier,qty:sign*Number(qtyStr)};
-      showToast(`Марка ${markaStr}, ${entryLabel()}: ${sign>0?"+":"−"}${qtyStr}`);resetForm();
-      try{await apiPost("tsekh",payload);await loadTableData();}catch(err){showToast(err?.message||"Ошибка сети — операция не выполнена");await loadTableData();}
+      const payload={action:"add",marka:Number(markaStr),material:selectedMaterial,qty:sign*Number(qtyStr)};
+      showToast(`Марка ${markaStr}, ${LABELS[selectedMaterial]}: ${sign>0?"+":"−"}${qtyStr}`);resetForm();
+      try{await apiPost("tsekh",payload);await loadTableData();}catch(err){showToast(sign>0?"Ошибка сети — запись не сохранена":"Ошибка сети — блок не удалён");}
     }
     async function loadTableData(){
       try{const data=await apiGet("tsekh","getData");lastData=data;renderTable(data);}
       catch(err){if(!lastData)document.getElementById("tsekhTableWrap").innerHTML='<div class="loading-note">Не удалось загрузить данные</div>';}
     }
-    function renderCellValue(v){
-      if(v===null||v===undefined)return "";
-      if(typeof v==="number")return v>0?esc(v):"";
-      const o=v||{};
-      const parts=[];
-      if(Number(o.plain)>0)parts.push(`<span>${esc(o.plain)}</span>`);
-      if(Number(o.bd)>0)parts.push(`<span class="tsk-bd">${esc(o.bd)}</span>`);
-      if(Number(o.rez)>0)parts.push(`<span class="tsk-rez">${esc(o.rez)}</span>`);
-      return parts.length?`<span class="tsk-cell-values">${parts.join('<span class="tsk-sep">/</span>')}</span>`:"";
-    }
     function renderTable(data){
       document.getElementById("tsekhBlocksInShopVal").textContent=data.blocksInShop??0;
       document.getElementById("tsekhFreeSlotsVal").textContent=data.freeSlots??198;
       let html='<table class="tsk-table"><thead><tr><th>Марка</th>';
-      BASE_MATERIALS.forEach(m=>html+=`<th>${LABELS[m]}</th>`);html+='<th>Объём</th></tr></thead><tbody>';
+      MATERIALS.forEach(m=>html+=`<th>${LABELS[m]}</th>`);html+='<th>Объём</th></tr></thead><tbody>';
       (data.rows||[]).forEach(row=>{
         html+=`<tr><td class="marka-col">${esc(row.marka)}</td>`;
-        BASE_MATERIALS.forEach(m=>{const v=row.materials?.[m];const empty=!(v&&(Number(v.plain)||Number(v.bd)||Number(v.rez)));html+=`<td class="${empty?"zero":""}">${renderCellValue(v)}</td>`;});
+        MATERIALS.forEach(m=>{const v=row.materials?.[m]||0;html+=`<td class="${v===0?"zero":""}">${v===0?"":esc(v)}</td>`;});
         html+=`<td class="volume-col">${row.volume===0?"":esc(Math.round(row.volume*10)/10)}</td></tr>`;
       });
       html+='</tbody></table>';document.getElementById("tsekhTableWrap").innerHTML=html;
@@ -1166,8 +1117,8 @@
 
   // ==================== SYRE ====================
   const Syre=(function(){
-    const MATERIALS=["201","301","401","МИКС"];
-    let values={"201":0,"301":0,"401":0,"МИКС":0},activeIndex=0,valStr="",loaded=false,pollTimer=null,pendingSaves=0,initialized=false,reqSeq=0,appliedSeqByMaterial={"201":0,"301":0,"401":0,"МИКС":0};
+    const MATERIALS=["201","301","205","401","МИКС"];
+    let values={"201":0,"301":0,"205":0,"401":0,"МИКС":0},activeIndex=0,valStr="",loaded=false,pollTimer=null,pendingSaves=0,initialized=false,reqSeq=0,appliedSeqByMaterial={"201":0,"301":0,"205":0,"401":0,"МИКС":0};
     const activeMaterial=()=>MATERIALS[activeIndex];
     async function loadValues(){
       if(pendingSaves>0)return;
@@ -1182,7 +1133,11 @@
     }
     function startPolling(){if(!pollTimer)pollTimer=setInterval(loadValues,5000);}
     function stopPolling(){if(pollTimer){clearInterval(pollTimer);pollTimer=null;}}
-    function renderSummary(){MATERIALS.forEach(m=>{const el=document.getElementById(`syreSum-${m}`);if(el)el.textContent=values[m]??0;});}
+    function renderSummary(){
+      ["201","401","МИКС"].forEach(m=>{const el=document.getElementById(`syreSum-${m}`);if(el)el.textContent=values[m]??0;});
+      const combined=document.getElementById("syreSum-301");
+      if(combined)combined.innerHTML=`${Number(values["301"]||0)} / <span style="color:#4DA3CD">${Number(values["205"]||0)}</span>`;
+    }
     function renderFields(){
       document.querySelectorAll("#syreFields .syre-field-row").forEach((row,i)=>{const d=row.querySelector(".field-display"),a=i===activeIndex;d.textContent=a&&valStr!==""?valStr:"0";d.classList.toggle("filled",a&&valStr!=="");d.classList.toggle("active",a);});
     }
@@ -1227,8 +1182,8 @@
 
   // ==================== ADMIN SYRE ====================
   const AdminSyre=(function(){
-    const MATERIALS=["201","301","401","МИКС"];
-    let values={"201":0,"301":0,"401":0,"МИКС":0},activeIndex=0,valStr="",loaded=false,pollTimer=null,pendingSaves=0,initialized=false,reqSeq=0,appliedSeqByMaterial={"201":0,"301":0,"401":0,"МИКС":0};
+    const MATERIALS=["201","301","205","401","МИКС"];
+    let values={"201":0,"301":0,"205":0,"401":0,"МИКС":0},activeIndex=0,valStr="",loaded=false,pollTimer=null,pendingSaves=0,initialized=false,reqSeq=0,appliedSeqByMaterial={"201":0,"301":0,"205":0,"401":0,"МИКС":0};
     const activeMaterial=()=>MATERIALS[activeIndex];
     async function loadValues(){
       if(pendingSaves>0)return;
@@ -1242,7 +1197,11 @@
       }catch(err){}
     }
     function setPolling(active){if(pollTimer){clearInterval(pollTimer);pollTimer=null;}if(active){if(loaded)renderSummary();loadValues();pollTimer=setInterval(loadValues,5000);}}
-    function renderSummary(){MATERIALS.forEach(m=>{const el=document.getElementById(`admSyreSum-${m}`);if(el)el.textContent=values[m]??0;});}
+    function renderSummary(){
+      ["201","401","МИКС"].forEach(m=>{const el=document.getElementById(`admSyreSum-${m}`);if(el)el.textContent=values[m]??0;});
+      const combined=document.getElementById("admSyreSum-301");
+      if(combined)combined.innerHTML=`${Number(values["301"]||0)} / <span style="color:#4DA3CD">${Number(values["205"]||0)}</span>`;
+    }
     function renderFields(){document.querySelectorAll("#admSyreFields .syre-field-row").forEach((row,i)=>{const d=row.querySelector(".field-display"),a=i===activeIndex;d.textContent=a&&valStr!==""?valStr:"0";d.classList.toggle("filled",a&&valStr!=="");d.classList.toggle("active",a);});}
     function buildFields(){const w=document.getElementById("admSyreFields");w.innerHTML="";MATERIALS.forEach((m,i)=>{const row=document.createElement("div");row.className="syre-field-row";row.innerHTML=`<div class="syre-field-label">${esc(m)}</div><div class="field-display">0</div>`;row.querySelector(".field-display").onclick=()=>{activeIndex=i;valStr="";renderFields();updateBtnState();};w.appendChild(row);});}
     function buildKeypad(){
@@ -1279,41 +1238,24 @@
 
   // ==================== ADMIN TSEKH ====================
   const AdminTsekh=(function(){
-    const BASE_MATERIALS=["201","301","401","Микс"];
-    const LABELS={"201":"201","301":"301","401":"401","Микс":"Микс"};
+    const MATERIALS=["201","301","401","Микс","БД","Рез"];
+    const LABELS={"201":"201","301":"301","401":"401","БД":"Б/Д","Микс":"Микс","Рез":"Рез"};
+    const SYRE_KEY_FOR={"201":"201","301":"301","401":"401","Микс":"МИКС"};
     const MIN=7,MAX=40;
-    let syreValues={"201":0,"301":0,"401":0,"МИКС":0},syreLastEdited=null;
-    let markaStr="",qtyStr="",selectedBase=null,selectedModifier="none",activeField="marka",lastData=null,pollTimer=null,reportScreenActive=false,initialized=false,refreshingPull=false;
+    let syreValues={"201":0,"301":0,"205":0,"401":0,"МИКС":0},syreLastEdited=null;
+    let markaStr="",qtyStr="",selectedMaterial=null,activeField="marka",lastData=null,pollTimer=null,reportScreenActive=false,initialized=false,refreshingPull=false;
 
     const markaDisplay=()=>document.getElementById("admTsekhMarkaDisplay");
     const qtyDisplay=()=>document.getElementById("admTsekhQtyDisplay");
     function setActiveField(f){activeField=f;markaDisplay().classList.toggle("active",f==="marka");qtyDisplay().classList.toggle("active",f==="qty");}
     function renderFields(){markaDisplay().textContent=markaStr===""?"7-40":markaStr;markaDisplay().classList.toggle("filled",markaStr!=="");qtyDisplay().textContent=qtyStr===""?"0":qtyStr;qtyDisplay().classList.toggle("filled",qtyStr!=="");}
-    function buildMaterialGrid(){
-      const g=document.getElementById("admTsekhMaterialGrid");g.innerHTML="";
-      BASE_MATERIALS.forEach(mat=>{
-        const b=document.createElement("button");b.className="material-btn";b.textContent=LABELS[mat];
-        b.onclick=()=>{selectedBase=mat;selectedModifier="none";g.querySelectorAll(".material-btn").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");setActiveField("qty");updateAddBtnState();};
-        g.appendChild(b);
-      });
-      [["bd","Б/Д"],["rez","Рез"]].forEach(([mod,label])=>{
-        const b=document.createElement("button");b.className="material-btn modifier-btn";b.textContent=label;
-        b.onclick=()=>{if(selectedBase===null){showToast("Сначала выберите сырьё: 201, 301, 401 или Микс");return;}selectedModifier=selectedModifier===mod?"none":mod;g.querySelectorAll(".modifier-btn").forEach(x=>x.classList.remove("selected"));if(selectedModifier===mod)b.classList.add("selected");setActiveField("qty");updateAddBtnState();};
-        g.appendChild(b);
-      });
-    }
+    function buildMaterialGrid(){const g=document.getElementById("admTsekhMaterialGrid");g.innerHTML="";MATERIALS.forEach(mat=>{const b=document.createElement("button");b.className="material-btn";b.textContent=LABELS[mat];b.onclick=()=>{selectedMaterial=mat;g.querySelectorAll(".material-btn").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");setActiveField("qty");updateAddBtnState();};g.appendChild(b);});}
     function buildKeypad(){const k=document.getElementById("admTsekhKeypad");k.innerHTML="";["1","2","3","4","5","6","7","8","9","C","0","⌫"].forEach(x=>{const b=document.createElement("button");b.className="key"+(x==="C"?" clear":"");b.textContent=x;b.onclick=()=>handleKey(x);k.appendChild(b);});}
     function handleKey(k){const isMarka=activeField==="marka";let val=isMarka?markaStr:qtyStr;if(k==="C")val="";else if(k==="⌫")val=val.slice(0,-1);else{const maxLen=isMarka?2:4;if(val.length<maxLen)val+=k;}if(isMarka)markaStr=val;else qtyStr=val;renderFields();updateAddBtnState();}
     const markaValid=()=>markaStr!==""&&Number(markaStr)>=MIN&&Number(markaStr)<=MAX;
-    function updateAddBtnState(){const ready=markaValid()&&selectedBase!==null&&qtyStr!==""&&Number(qtyStr)>0;document.getElementById("admTsekhAddBtn").disabled=!ready;document.getElementById("admTsekhRemoveBtn").disabled=!ready;}
-    function resetForm(){markaStr="";qtyStr="";selectedBase=null;selectedModifier="none";document.querySelectorAll("#admTsekhMaterialGrid .material-btn").forEach(b=>b.classList.remove("selected"));renderFields();setActiveField("marka");updateAddBtnState();}
-    function entryLabel(){return `${LABELS[selectedBase]}${selectedModifier==="bd"?" Б/Д":selectedModifier==="rez"?" Рез":""}`;}
-    async function submitEntry(sign){
-      if(!markaValid()){showToast("Марка должна быть от 7 до 40");return;}if(selectedBase===null){showToast("Выберите сырьё");return;}
-      const payload={action:"add",marka:Number(markaStr),material:selectedBase,modifier:selectedModifier,qty:sign*Number(qtyStr)};
-      showToast(`Марка ${markaStr}, ${entryLabel()}: ${sign>0?"+":"−"}${qtyStr}`);resetForm();
-      try{await apiPost("tsekh",payload);await loadData();}catch(err){showToast(err?.message||"Ошибка сети — операция не выполнена");await loadData();}
-    }
+    function updateAddBtnState(){const ready=markaValid()&&selectedMaterial!==null&&qtyStr!==""&&Number(qtyStr)>0;document.getElementById("admTsekhAddBtn").disabled=!ready;document.getElementById("admTsekhRemoveBtn").disabled=!ready;}
+    function resetForm(){markaStr="";qtyStr="";selectedMaterial=null;document.querySelectorAll("#admTsekhMaterialGrid .material-btn").forEach(b=>b.classList.remove("selected"));renderFields();setActiveField("marka");updateAddBtnState();}
+    async function submitEntry(sign){if(!markaValid()){showToast("Марка должна быть от 7 до 40");return;}const payload={action:"add",marka:Number(markaStr),material:selectedMaterial,qty:sign*Number(qtyStr)};showToast(`Марка ${markaStr}, ${LABELS[selectedMaterial]}: ${sign>0?"+":"−"}${qtyStr}`);resetForm();try{await apiPost("tsekh",payload);await loadData();}catch(err){showToast("Ошибка сети — не сохранено");}}
     function formatLastEdited(iso){if(!iso)return "—";const d=new Date(iso);if(Number.isNaN(d.getTime()))return "—";return `${d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})} ${d.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"})}`;}
     async function loadData(){
       const results=await Promise.allSettled([apiGet("tsekh","getData"),apiGet("syre","getData")]);
@@ -1321,25 +1263,22 @@
       if(results[1].status==="fulfilled"){syreValues=results[1].value.values||syreValues;syreLastEdited=results[1].value.lastEdited||null;}
       renderReport();
     }
-    function renderCellValue(v){
-      if(v===null||v===undefined)return "";
-      if(typeof v==="number")return v>0?esc(v):"";
-      const o=v||{},parts=[];
-      if(Number(o.plain)>0)parts.push(`<span>${esc(o.plain)}</span>`);
-      if(Number(o.bd)>0)parts.push(`<span class="tsk-bd">${esc(o.bd)}</span>`);
-      if(Number(o.rez)>0)parts.push(`<span class="tsk-rez">${esc(o.rez)}</span>`);
-      return parts.length?`<span class="tsk-cell-values">${parts.join('<span class="tsk-sep">/</span>')}</span>`:"";
-    }
     function renderReport(){
       if(!lastData)return;
       document.getElementById("admTsekhBlocksVal").textContent=lastData.blocksInShop??0;
       document.getElementById("admTsekhFreeVal").textContent=lastData.freeSlots??198;
       document.getElementById("admTsekhUpdated").textContent=formatLastEdited(lastData.lastEdited);
       let html='<table class="tsk-table"><thead><tr class="tsk-syre-row"><th></th>';
-      BASE_MATERIALS.forEach(m=>{const key=m==="Микс"?"МИКС":m;html+=`<th>${esc(syreValues[key]??0)}</th>`;});
-      html+='<th class="tsk-syre-updated"><div class="tsk-syre-updated-pill"><span class="stat-label">Сырьё</span><span class="stat-value">'+esc(formatLastEdited(syreLastEdited))+'</span></div></th></tr>';
-      html+='<tr><th>Марка</th>';BASE_MATERIALS.forEach(m=>html+=`<th>${LABELS[m]}</th>`);html+='<th>Объём</th></tr></thead><tbody>';
-      (lastData.rows||[]).forEach(row=>{html+=`<tr><td class="marka-col">${esc(row.marka)}</td>`;BASE_MATERIALS.forEach(m=>{const v=row.materials?.[m];const empty=!(v&&(Number(v.plain)||Number(v.bd)||Number(v.rez)));html+=`<td class="${empty?"zero":""}">${renderCellValue(v)}</td>`;});html+=`<td class="volume-col">${row.volume===0?"":esc(Math.round(row.volume*10)/10)}</td></tr>`;});
+      let unmapped=0;
+      MATERIALS.forEach(m=>{
+        const key=SYRE_KEY_FOR[m];
+        if(m==="301")html+=`<th>${esc(syreValues["301"]??0)} / <span style="color:#4DA3CD">${esc(syreValues["205"]??0)}</span></th>`;
+        else if(key)html+=`<th>${esc(syreValues[key]??0)}</th>`;
+        else unmapped++;
+      });
+      html+=`<th class="tsk-syre-updated" colspan="${unmapped+1}"><div class="tsk-syre-updated-pill"><span class="stat-label">Сырьё</span><span class="stat-value">${esc(formatLastEdited(syreLastEdited))}</span></div></th></tr>`;
+      html+='<tr><th>Марка</th>';MATERIALS.forEach(m=>html+=`<th>${LABELS[m]}</th>`);html+='<th>Объём</th></tr></thead><tbody>';
+      (lastData.rows||[]).forEach(row=>{html+=`<tr><td class="marka-col">${esc(row.marka)}</td>`;MATERIALS.forEach(m=>{const v=row.materials?.[m]||0;html+=`<td class="${v===0?"zero":""}">${v===0?"":esc(v)}</td>`;});html+=`<td class="volume-col">${row.volume===0?"":esc(Math.round(row.volume*10)/10)}</td></tr>`;});
       html+='</tbody></table>';document.getElementById("admTsekhReportWrap").innerHTML=html;
     }
     async function clearAllTable(){if(!confirm("Точно очистить всю таблицу за сегодня? Это действие нельзя отменить."))return;try{await apiPost("tsekh",{action:"clearAll"});lastData=null;await loadData();showToast("Таблица очищена");}catch(err){showToast("Ошибка сети");}}
