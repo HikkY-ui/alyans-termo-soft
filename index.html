@@ -297,11 +297,11 @@
   .tsk-table thead tr.tsk-syre-row th:last-child { border-right:none; }
   .tsk-table thead tr.tsk-syre-row th.tsk-syre-updated { padding:0; }
   .tsk-syre-updated-pill {
-    display:inline-flex; align-items:baseline; gap:4px; justify-content:center; border:2px solid var(--red);
-    border-radius:20px; padding:2px 8px; margin:0 auto;
+    display:inline-flex; align-items:center; gap:4px; justify-content:center; border:2px solid var(--red);
+    border-radius:20px; padding:2px 8px; margin:0 auto; max-width:100%; box-sizing:border-box;
   }
-  .tsk-syre-updated-pill .stat-label { font-size:8px; font-weight:700; color:var(--gray-text); text-transform:uppercase; letter-spacing:.2px; }
-  .tsk-syre-updated-pill .stat-value { font-size:13px; font-weight:800; color:var(--black); }
+  .tsk-syre-updated-pill .stat-label { font-size:8px; font-weight:700; color:var(--gray-text); text-transform:uppercase; letter-spacing:.2px; white-space:nowrap; }
+  .tsk-syre-updated-pill .stat-value { display:flex; flex-direction:column; align-items:center; font-size:13px; line-height:1.05; font-weight:800; color:var(--black); white-space:nowrap; }
   .tsk-table tbody td {
     padding:0 1px; text-align:center; border-bottom:1px solid var(--gray-border);
     border-right:1px solid var(--gray-border); color:var(--black); font-weight:800; line-height:1.05;
@@ -1259,6 +1259,7 @@
     function resetForm(){markaStr="";qtyStr="";selectedMaterial=null;document.querySelectorAll("#admTsekhMaterialGrid .material-btn").forEach(b=>b.classList.remove("selected"));renderFields();setActiveField("marka");updateAddBtnState();}
     async function submitEntry(sign){if(!markaValid()){showToast("Марка должна быть от 7 до 40");return;}const payload={action:"add",marka:Number(markaStr),material:selectedMaterial,qty:sign*Number(qtyStr)};showToast(`Марка ${markaStr}, ${LABELS[selectedMaterial]}: ${sign>0?"+":"−"}${qtyStr}`);resetForm();try{await apiPost("tsekh",payload);await loadData();}catch(err){showToast("Ошибка сети — не сохранено");}}
     function formatLastEdited(iso){if(!iso)return "—";const d=new Date(iso);if(Number.isNaN(d.getTime()))return "—";return `${d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})} ${d.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"})}`;}
+    function formatSyreLastEditedMarkup(iso){if(!iso)return "—";const d=new Date(iso);if(Number.isNaN(d.getTime()))return "—";const time=d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});const date=d.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"});return `<span>${esc(time)}</span><span>${esc(date)}</span>`;}
     async function loadData(){
       const results=await Promise.allSettled([apiGet("tsekh","getData"),apiGet("syre","getData")]);
       if(results[0].status==="fulfilled"){lastData=results[0].value;}else if(!lastData){document.getElementById("admTsekhReportWrap").innerHTML='<div class="loading-note">Не удалось загрузить данные</div>';return;}
@@ -1278,7 +1279,7 @@
         else if(key)html+=`<th>${esc(syreValues[key]??0)}</th>`;
         else unmapped++;
       });
-      html+=`<th class="tsk-syre-updated" colspan="${unmapped+1}"><div class="tsk-syre-updated-pill"><span class="stat-label">Сырьё</span><span class="stat-value">${esc(formatLastEdited(syreLastEdited))}</span></div></th></tr>`;
+      html+=`<th class="tsk-syre-updated" colspan="${unmapped+1}"><div class="tsk-syre-updated-pill"><span class="stat-label">Сырьё</span><span class="stat-value">${formatSyreLastEditedMarkup(syreLastEdited)}</span></div></th></tr>`;
       html+='<tr><th>Марка</th>';REPORT_MATERIALS.forEach(m=>html+=`<th>${m}</th>`);html+='<th>Объём</th></tr></thead><tbody>';
       (lastData.rows||[]).forEach(row=>{
         html+=`<tr><td class="marka-col">${esc(row.marka)}</td>`;
